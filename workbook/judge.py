@@ -204,7 +204,7 @@ def compare(problem, case, actual):
     for result, expected in zip(actual, case.expected):
         if result.shape != expected.shape or result.dtype != expected.dtype:
             raise AssertionError(f"Expected output {expected.shape} {expected.dtype}, got {result.shape} {result.dtype}.")
-        if problem.key in {"08", "10"}:
+        if problem.key in {"08", "10", "23"}:
             # Masked outputs are part of the exact contract, not a tolerance test.
             lengths = case.inputs[-1]
             inactive = np.arange(result.shape[1])[None, :] >= lengths[:, None]

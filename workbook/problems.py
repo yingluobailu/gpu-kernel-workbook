@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from workbook.gradients import embedding_case, pool_case, softmax_grad_case
 from workbook.graphs import frontier_case, locate_case, triangle_case
 from workbook.ordering import merge_case, segment_case, sort_case
 
@@ -94,6 +95,10 @@ class Problem:
             return (ceil_div(sum(dims), 128), 1, 1), {"BLOCK": 128, "STEPS": min(dims).bit_length()}
         if self.key == "22":
             return (n, 1, 1), {"BLOCK": 128}
+        if self.key == "24":
+            return (ceil_div(dims[2], 32), n, 1), {"FEATURES": 32, "TOKENS": 32}
+        if self.key == "25":
+            return (ceil_div(n * dims[1], 128), 1, 1), {"BLOCK": 128}
         columns = dims[1]
         return (n, 1, 1), {"BLOCK": 1 << (columns - 1).bit_length()}
 
@@ -449,5 +454,12 @@ PROBLEMS = {
                 ((0, 0), (0, 131), (257, 0), (1, 1), (5, 509), (257, 257), (8191, 4097)), cuda_block=(128, 1, 1)),
         Problem("22", "segmented-scan", "Row-wise segmented inclusive scan", segment_case,
                 ((0, 5), (5, 0), (5, 1), (6, 127), (7, 128), (8, 129), (9, 2051)), cuda_block=(128, 1, 1)),
+        Problem("23", "softmax-backward", "Masked softmax backward", softmax_grad_case,
+                ((0, 5), (4, 1), (7, 31), (8, 33), (9, 129), (8, 513), (9, 2049)), cuda_block=(128, 1, 1)),
+        Problem("24", "embedding-backward", "Repeated-ID embedding gradients", embedding_case,
+                ((0, 3, 7), (4, 0, 9), (3, 5, 0), (1, 7, 1), (7, 31, 33), (13, 129, 65), (19, 515, 127)),
+                cuda_block=(32, 1, 1)),
+        Problem("25", "pool-backward", "Overlapping max-pool backward", pool_case,
+                ((0, 7), (7, 0), (2, 9), (3, 3), (5, 5), (8, 17), (67, 129)), cuda_block=(128, 1, 1)),
     )
 }
