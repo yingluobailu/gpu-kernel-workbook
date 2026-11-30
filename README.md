@@ -52,14 +52,14 @@ python -m unittest discover -s tests -v
 
 ## 性能实验 · Performance lab
 
-同一道题通过评测后，可以继续测它在真实 GPU 上的表现。四组实验分别改变访存步长、矩阵行跨度、图像长宽比和 Softmax 行宽。每组使用三种输入形状，支持 CUDA、Triton 和自己的答案。
+同一道题通过评测后，可以继续测它在真实 GPU 上的表现。六组实验覆盖访存步长、矩阵行跨度、图像长宽比，以及 Softmax、稳定排序和分段扫描的行宽。每组使用三种输入形状，支持 CUDA、Triton 和自己的答案。
 
 ```sh
 python -m workbook.bench all
 python -m workbook.bench pitch --backend cuda --submission labs/transpose_direct.cu
 ```
 
-[进入实验手册，复现分块转置与直接写回的对照](labs/README.md)
+保存两次实验的 JSON 后，可以逐个输入形状对比耗时中位数、波动范围和加速比。[进入实验手册](labs/README.md#比较两次测速)
 
 ## 从空白答案开始
 
