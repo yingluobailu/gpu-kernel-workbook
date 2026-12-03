@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from workbook.experts import combine_case, expert_case, route_case
 from workbook.gradients import embedding_case, pool_case, softmax_grad_case
 from workbook.graphs import frontier_case, locate_case, triangle_case
 from workbook.ordering import merge_case, segment_case, sort_case
@@ -99,6 +100,12 @@ class Problem:
             return (ceil_div(dims[2], 32), n, 1), {"FEATURES": 32, "TOKENS": 32}
         if self.key == "25":
             return (ceil_div(n * dims[1], 128), 1, 1), {"BLOCK": 128}
+        if self.key == "26":
+            return (dims[1], 1, 1), {"BLOCK": 128}
+        if self.key == "27":
+            return (ceil_div(dims[4], 16), ceil_div(dims[2], 16), dims[1]), {"TILE": 16}
+        if self.key == "28":
+            return (ceil_div(dims[3], 128), n, 1), {"BLOCK": 128}
         columns = dims[1]
         return (n, 1, 1), {"BLOCK": 1 << (columns - 1).bit_length()}
 
@@ -461,5 +468,14 @@ PROBLEMS = {
                 cuda_block=(32, 1, 1)),
         Problem("25", "pool-backward", "Overlapping max-pool backward", pool_case,
                 ((0, 7), (7, 0), (2, 9), (3, 3), (5, 5), (8, 17), (67, 129)), cuda_block=(128, 1, 1)),
+        Problem("26", "expert-slots", "Stable capacity-limited route allocation", route_case,
+                ((0, 3, 7), (9, 3, 0), (1, 1, 1), (31, 4, 8), (65, 7, 33),
+                 (257, 9, 129), (513, 3, 1027)), cuda_block=(32, 1, 1)),
+        Problem("27", "expert-linear", "Gathered per-expert linear layer", expert_case,
+                ((0, 2, 5, 3, 7), (7, 3, 0, 9, 4), (3, 2, 7, 0, 5), (9, 2, 4, 5, 0),
+                 (17, 4, 9, 15, 17), (65, 3, 33, 35, 31), (129, 5, 67, 63, 65)), cuda_block=(16, 16, 1)),
+        Problem("28", "expert-combine", "Gated expert gather with residual", combine_case,
+                ((0, 3, 5, 7), (5, 2, 0, 9), (9, 4, 3, 0), (1, 1, 1, 1),
+                 (31, 3, 7, 33), (65, 5, 23, 129), (257, 7, 129, 257)), cuda_block=(128, 1, 1)),
     )
 }
