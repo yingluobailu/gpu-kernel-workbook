@@ -37,7 +37,9 @@ Twenty-eight progressively harder GPU programming exercises, each with a CUDA C+
 
 ## 串联三道混合专家练习
 
-运行 `python -m workbook.moe`，观察 65 个 token 的 130 条路由怎样在有限容量下分给 5 位专家。演示将三道题的 GPU 输出逐步接入下一题，分别用 CUDA 和 Triton 计算，并将最终结果与独立的逐 token 实现比较。
+运行 `python -m workbook.moe`，观察 65 个 token 的 130 条路由怎样在有限容量下分给 5 位专家。三道题在同一块 GPU 上直接传递路由表和专家输出。程序分别运行 CUDA 和 Triton 答案，在三步结束后检查中间结果，并用独立的逐 token 实现核对最终输出。
+
+**为什么总容量够用，还会丢掉 224 条路由？** 运行 `python -m workbook.moe --sweep`，用同一批输入对比均衡路由与热点路由，同时测量整层 GPU 耗时。只有 CPU 也可以用 `--sweep --backend cpu` 复现实验中的接纳数和空槽数。[查看六组对照数据与实验方法](labs/moe-capacity.md)
 
 ## Quick start · 快速上手
 

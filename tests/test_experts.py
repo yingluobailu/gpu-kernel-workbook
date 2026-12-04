@@ -3,10 +3,34 @@ import unittest
 import numpy as np
 
 from workbook.experts import assign_routes, combine_slots, expert_values
-from workbook.moe import direct_reference
+from workbook.moe import direct_reference, layer_case, make_inputs
 
 
 class ExpertTests(unittest.TestCase):
+    def test_capacity_experiment_changes_only_first_route(self):
+        balanced = make_inputs("balanced")
+        hot = make_inputs("hot")
+        for key in balanced.keys() - {"ids"}:
+            np.testing.assert_array_equal(balanced[key], hot[key], err_msg=key)
+        np.testing.assert_array_equal(balanced["ids"][:, 1], hot["ids"][:, 1])
+        for layout, counts in ((balanced, [64] * 8), (hot, [288] + [32] * 7)):
+            np.testing.assert_array_equal(np.bincount(layout["ids"].ravel()), counts)
+
+    def test_capacity_sweep_keeps_first_routes_per_expert(self):
+        for layout in ("balanced", "hot"):
+            inputs = make_inputs(layout)
+            for capacity in (32, 64, 128):
+                with self.subTest(layout=layout, capacity=capacity):
+                    expected = layer_case(inputs, capacity).expected
+                    for expert, row in enumerate(expected["owners"]):
+                        routes = np.flatnonzero(inputs["ids"].ravel() == expert)
+                        admitted = routes[:capacity]
+                        np.testing.assert_array_equal(row[:len(admitted)], admitted)
+                        np.testing.assert_array_equal(row[len(admitted):], -1)
+                        slots = expected["slots"].ravel()
+                        np.testing.assert_array_equal(slots[admitted], expert * capacity + np.arange(len(admitted)))
+                        np.testing.assert_array_equal(slots[routes[capacity:]], -1)
+
     def test_hot_expert_keeps_earliest_branches(self):
         ids = np.array([[0, 0], [1, 0], [0, 1], [0, 1]], dtype=np.int32)
         slots, owners = assign_routes(ids, 3, 2)

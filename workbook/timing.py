@@ -7,7 +7,8 @@ from workbook.cuda import Handle, Int, Ref, UInt, bind
 
 
 @contextmanager
-def timed_graph(device, launch):
+def timed_graph(device, launch, *following):
+    """Replay one or more prepared launches in order on a single stream."""
     lib = device.lib
     check = device.check
     stream_create = bind(lib, "cuStreamCreate", Ref(Handle), UInt)
@@ -38,7 +39,8 @@ def timed_graph(device, launch):
         try:
             # EXTERNAL retains both timestamps as graph nodes during replay.
             check(event_record(start, stream, 1), "Capture start timestamp")
-            device.launch(*launch, stream=stream)
+            for step in (launch, *following):
+                device.launch(*step, stream=stream)
             check(event_record(stop, stream, 1), "Capture stop timestamp")
         finally:
             status = end(stream, c.byref(graph))
