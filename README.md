@@ -1,6 +1,6 @@
 # GPU Kernel Workbook
 
-Twenty-eight progressively harder GPU programming exercises, each with a CUDA C++ solution, a Triton solution, and the same deterministic judge. Start with memory access and warp primitives, then tackle multi-launch reductions, masked operators, sparse gathers, stream compaction and three inference kernels. Later exercises cover graph traversal, stable sorting and merging, and segmented scans. Three backward-pass exercises connect GPU reductions and indexed memory access to model training. The judge compiles and runs native GPU code without PyTorch.
+Thirty-one GPU programming exercises with CUDA C++ and Triton solutions and a shared deterministic judge. Start with memory access and warp primitives, then tackle reductions, sparse graphs, sorting, model training and inference. Two labs connect individual kernels into a capacity-limited mixture-of-experts layer and an audio filter you can listen to. The judge compiles and runs native GPU code without PyTorch.
 
 一套由浅入深的 GPU 编程练习题。每题包括中文题面、输入输出协议、提示、CUDA/Triton 双参考答案和可运行测试。
 
@@ -34,6 +34,20 @@ Twenty-eight progressively harder GPU programming exercises, each with a CUDA C+
 | 26 | [专家容量与稳定路由](problems/26-expert-slots/) | warp 投票、容量溢出、双向索引 |
 | 27 | [按槽位执行专家线性层](problems/27-expert-linear/) | 间接加载、分组矩阵乘法、融合激活 |
 | 28 | [专家结果与残差合并](problems/28-expert-combine/) | 掩码读取、两路门控、逐 token 写回 |
+| 29 | [把波形切成居中的加窗帧](problems/29-windowed-frames/) | 重叠读取、时间轴与帧内坐标、边界补零 |
+| 30 | [批量复数 FFT 与逆变换](problems/30-complex-fft/) | 位反转、基 2 蝶形、共享内存与跨 lane 交换 |
+| 31 | [用重叠相加重建波形](problems/31-overlap-add/) | 并行收集、窗能量归一化、未覆盖采样 |
+
+## 听一次 GPU 滤波
+
+示例中先播放带 1024 Hz 干扰的 512 Hz 纯音，停顿四分之一秒，再以相同增益播放滤波后的波形。[试听前后对照 WAV](labs/audio-before-after.wav)
+
+```sh
+python -m workbook.audio_lab --backend both --wav comparison.wav
+python -m workbook.audio_lab --backend cpu
+```
+
+实验把第 29–31 题串起来，对 4096 个采样加周期 Hann 窗，用 FFT 把每帧分解为频点，在干扰的正负频率附近各清除三个频点，再用逆 FFT 和重叠相加重建。程序先检查保留全部频点时的整段重建误差，再核对滤波后中段与已知纯音的差距。两端补零会使频谱展宽，因此滤波指标取首尾各去掉一个窗宽后的样本。只有 CPU 时也能完成实验和导出 WAV。
 
 ## 串联三道混合专家练习
 
@@ -107,12 +121,12 @@ python -m workbook.judge check 04 --backend triton --submission my_scan.py
 
 GitHub Actions 会在 Windows 和 Linux 上运行 CPU 参考测试；GPU 真机结果单独验证。
 
-- 两个 GPU 后端共用 202 个确定性用例和 NumPy 对照实现，另有明确写出期望结果的 CPU 测试。
+- 两个 GPU 后端共用 228 个确定性用例和 NumPy 对照实现，另有明确写出期望结果的 CPU 测试。
 - 检查空输入、非整块尾部、带 NaN 的 padding、全负行、跨 warp 平局、超过百万元素的多轮归约、大 logits 和空 Softmax 前缀，以及 CSR 长短行、Top‑2 重复分值和跨 block 稳定写回。
-- 整数与可精确比较的浮点例使用精确判定。全局浮点求和、Softmax 及其反向传播、RMSNorm 和流式注意力使用误差容限。遮罩输出和空注意力头须为精确的零。多阶段题检查约定的中间缓冲区。
+- 整数与可精确比较的浮点例使用精确判定。全局浮点求和、Softmax 及其反向传播、RMSNorm、流式注意力、FFT 和波形重建使用误差容限。遮罩输出、空注意力头和窗能量为零的采样须为精确的零。多阶段题检查约定的中间缓冲区。
 - 评测使用 NVRTC 或 Triton 编译出 CUBIN，再通过 CUDA Driver API 启动。Triton 版本锁定在 3.3 系列，因为本地启动适配该版本的 ABI。
 
-Windows 实测环境为 RTX 3060 Laptop GPU（SM 8.6）、CUDA Toolkit 12.6、Python 3.11 和 Triton Windows 3.3.1。两种实现通过 404 项 GPU 检查，Compute Sanitizer memcheck 报告 0 项错误。可用以下命令复做内存检查。
+Windows 实测环境为 RTX 3060 Laptop GPU（SM 8.6）、CUDA Toolkit 12.6、Python 3.11 和 Triton Windows 3.3.1。两种实现通过 456 项 GPU 检查，Compute Sanitizer memcheck 报告 0 项错误。可用以下命令复做内存检查。
 
 ```sh
 compute-sanitizer --tool memcheck --error-exitcode 99 python -m workbook.judge check all --backend both

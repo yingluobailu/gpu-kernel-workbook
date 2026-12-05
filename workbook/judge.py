@@ -201,7 +201,7 @@ def run_compaction(device, kernel, problem, source):
 def compare(problem, case, actual):
     if len(actual) != len(case.expected):
         raise AssertionError(f"Expected {len(case.expected)} outputs, got {len(actual)}.")
-    for result, expected in zip(actual, case.expected):
+    for output_index, (result, expected) in enumerate(zip(actual, case.expected)):
         if result.shape != expected.shape or result.dtype != expected.dtype:
             raise AssertionError(f"Expected output {expected.shape} {expected.dtype}, got {result.shape} {result.dtype}.")
         if problem.key in {"08", "10", "23"}:
@@ -215,6 +215,11 @@ def compare(problem, case, actual):
             np.testing.assert_allclose(result, expected, atol=3e-5, rtol=1e-4)
         elif problem.key == "07":
             np.testing.assert_allclose(result, expected, atol=1e-4, rtol=1e-6)
+        elif problem.key == "30":
+            np.testing.assert_allclose(result, expected, atol=5e-5, rtol=2e-5)
+        elif problem.key == "31" and output_index == 0:
+            np.testing.assert_array_equal(result[case.expected[1] == 0], 0)
+            np.testing.assert_allclose(result, expected, atol=2e-6, rtol=2e-6)
         else:
             np.testing.assert_array_equal(result, expected)
 

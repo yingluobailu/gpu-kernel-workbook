@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from workbook.audio import fft_case, frame_case, overlap_case
 from workbook.experts import combine_case, expert_case, route_case
 from workbook.gradients import embedding_case, pool_case, softmax_grad_case
 from workbook.graphs import frontier_case, locate_case, triangle_case
@@ -106,6 +107,13 @@ class Problem:
             return (ceil_div(dims[4], 16), ceil_div(dims[2], 16), dims[1]), {"TILE": 16}
         if self.key == "28":
             return (ceil_div(dims[3], 128), n, 1), {"BLOCK": 128}
+        if self.key == "29":
+            return (ceil_div(dims[2], 128), dims[1], 1), {"BLOCK": 128}
+        if self.key == "30":
+            width = dims[1]
+            return (n, 1, 1), {"SIZE": width, "STAGES": width.bit_length() - 1}
+        if self.key == "31":
+            return (ceil_div(n, 128), 1, 1), {"BLOCK": 128}
         columns = dims[1]
         return (n, 1, 1), {"BLOCK": 1 << (columns - 1).bit_length()}
 
@@ -477,5 +485,17 @@ PROBLEMS = {
         Problem("28", "expert-combine", "Gated expert gather with residual", combine_case,
                 ((0, 3, 5, 7), (5, 2, 0, 9), (9, 4, 3, 0), (1, 1, 1, 1),
                  (31, 3, 7, 33), (65, 5, 23, 129), (257, 7, 129, 257)), cuda_block=(128, 1, 1)),
+        Problem("29", "windowed-frames", "Centered windowed signal frames", frame_case,
+                ((0, 4, 5, 2), (17, 0, 4, 2), (1, 1, 1, 1), (4, 5, 4, 2),
+                 (17, 5, 7, 9), (257, 17, 129, 17), (513, 9, 256, 72), (1027, 33, 65, 32)),
+                cuda_block=(128, 1, 1)),
+        Problem("30", "complex-fft", "Batched radix-2 complex FFT and inverse", fft_case,
+                ((0, 16, -1), (3, 1, 1), (4, 2, -1), (5, 4, 1), (7, 16, -1),
+                 (4, 32, 1), (9, 128, -1), (5, 256, 1), (6, 1024, -1), (6, 1024, 1)),
+                cuda_block=(128, 1, 1)),
+        Problem("31", "overlap-add", "Energy-normalized overlap-add synthesis", overlap_case,
+                ((0, 4, 7, 2), (17, 0, 4, 2), (1, 3, 1, 1), (17, 5, 4, 2),
+                 (131, 17, 5, 9), (129, 5, 65, 32), (257, 71, 129, 3), (515, 9, 256, 64)),
+                cuda_block=(128, 1, 1)),
     )
 }

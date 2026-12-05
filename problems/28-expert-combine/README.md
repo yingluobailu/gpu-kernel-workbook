@@ -10,6 +10,6 @@ CUDA 每个块负责一个 token 的 128 个连续输出特征，在地址计算
 
 `python -m workbook.judge check 28 --backend both`
 
-从仓库根目录运行 `python -m workbook.moe` 可串联第 26–28 题。演示在每一步读回并检查实际 GPU 输出，再把它作为下一阶段输入。最终结果会与按 token 顺序直接计算的 CPU 结果逐元素比较。
+从仓库根目录运行 `python -m workbook.moe` 可串联第 26–28 题。三个 kernel 在显卡上传递中间结果，结束后再读回路由表、专家输出和最终结果进行核对。增加 `--sweep` 可以比较均衡与热点路由在相同容量下丢弃的分支数。
 
 [CUDA](cuda.cu) · [Triton](triton_answer.py) · [稀疏门控混合专家论文](https://arxiv.org/abs/1701.06538)
